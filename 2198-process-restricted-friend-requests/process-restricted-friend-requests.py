@@ -1,56 +1,46 @@
-# Union-find template
-class UnionFind:
-    def __init__(self, n: int):
-        self.parent = list(range(n))
-        self.size = [1] * n
-        self.n = n
-        # Current number of connected components
-        self.setCount = n
-
-    def findset(self, x: int) -> int:
-        if self.parent[x] == x:
-            return x
-        self.parent[x] = self.findset(self.parent[x])
-        return self.parent[x]
-
-    def unite(self, x: int, y: int) -> bool:
-        x, y = self.findset(x), self.findset(y)
-        if x == y:
-            return False
-        if self.size[x] < self.size[y]:
-            x, y = y, x
-        self.parent[y] = x
-        self.size[x] += self.size[y]
-        self.setCount -= 1
-        return True
-
-    def connected(self, x: int, y: int) -> bool:
-        x, y = self.findset(x), self.findset(y)
-        return x == y
-
-
 class Solution:
-    def friendRequests(
-        self, n: int, restrictions: List[List[int]], requests: List[List[int]]
-    ) -> List[bool]:
-        uf = UnionFind(n)
-        ans = list()
+    def friendRequests(self, n: int, restrictions: List[List[int]], requests: List[List[int]]) -> List[bool]:
+        # Initialize the Union-Find
+        fa = list(range(n))  # fa[i] = i
+        size = [1] * n
 
-        for req in requests:
-            x, y = uf.findset(req[0]), uf.findset(req[1])
-            if x != y:
-                check = True
-                for res in restrictions:
-                    u, v = uf.findset(res[0]), uf.findset(res[1])
-                    if (x == u and y == v) or (x == v and y == u):
-                        check = False
-                        break
-                if check:
-                    ans.append(True)
-                    uf.unite(x, y)
-                else:
-                    ans.append(False)
-            else:
-                ans.append(True)
+        def find(x: int) -> int:
+            if fa[x] != x:
+                fa[x] = find(fa[x])
+            return fa[x]
+
+        # ban[i][x] indicates that the component with representative i
+        # cannot be merged with the component with representative x
+        ban = [set() for _ in range(n)]
+        # Initialize the pairs of components that cannot be merged
+        for x, y in restrictions:
+            ban[x].add(y)
+            ban[y].add(x)  # Bidirectional
+
+        ans = [False] * len(requests)
+        for i, (u, v) in enumerate(requests):
+            # Merge the component with representative u
+            # with the component with representative v
+            u, v = find(u), find(v)
+            if u == v:  # Already merged
+                ans[i] = True
+                continue
+            if v in ban[u]:  # Cannot be merged
+                continue
+
+            # Union by size: always merge the smaller component into the larger one
+            if size[u] > size[v]:
+                u, v = v, u
+
+            # After merging u into v, any component that cannot be merged with u
+            # also cannot be merged with v
+            for x in ban[u]:
+                ban[v].add(x)
+                ban[x].discard(u)  # Remove the old representative
+                ban[x].add(v)  # Add the new representative
+
+            fa[u] = v  # Merge the components in the Union-Find
+            size[v] += size[u]
+            ans[i] = True
 
         return ans
