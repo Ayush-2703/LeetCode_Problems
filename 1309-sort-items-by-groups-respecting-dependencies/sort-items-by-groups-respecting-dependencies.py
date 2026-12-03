@@ -1,57 +1,36 @@
 class Solution:
-    def sortItems(self, n: int, m: int, group: list[int], beforeItems: list[list[int]]) -> list[int]:
-        # 1. Assign unique group IDs to ungrouped (-1) items
-        group_id = m
+    def sortItems(self, n, m, group, beforeItems):
         for i in range(n):
             if group[i] == -1:
-                group[i] = group_id
-                group_id += 1
-
-        # 2. Build item-level and group-level dependency graphs
-        item_graph = defaultdict(list)
-        item_indegree = [0] * n
-        
-        group_graph = defaultdict(list)
-        group_indegree = [0] * group_id
-
-        for curr in range(n):
-            for prev in beforeItems[curr]:
-                item_graph[prev].append(curr)
-                item_indegree[curr] += 1
-                
-                if group[prev] != group[curr]:
-                    group_graph[group[prev]].append(group[curr])
-                    group_indegree[group[curr]] += 1
-
-        # Helper for Kahn's Topological Sort
-        def topo_sort(graph: dict, indegree: List[int], total_nodes: int) -> List[int]:
-            queue = deque(node for node in range(total_nodes) if indegree[node] == 0)
-            order = []
-            
-            while queue:
-                curr = queue.popleft()
-                order.append(curr)
-                for nxt in graph[curr]:
-                    indegree[nxt] -= 1
-                    if indegree[nxt] == 0:
-                        queue.append(nxt)
-                        
-            return order if len(order) == total_nodes else []
-
-        # 3. Sort groups and items independently
-        group_order = topo_sort(group_graph, group_indegree, group_id)
-        item_order = topo_sort(item_graph, item_indegree, n)
-
-        if not group_order or not item_order:
+                group[i] = m
+                m += 1
+        item_graph = [[] for _ in range(n)]
+        group_graph = [[] for _ in range(m)]
+        item_degree = [0] * n
+        group_degree = [0] * m
+        for item, requirements in enumerate(beforeItems):
+            current = group[item]
+            for previous in requirements:
+                other = group[previous]
+                if other == current:
+                    item_graph[previous].append(item)
+                    item_degree[item] += 1
+                else:
+                    group_graph[other].append(current)
+                    group_degree[current] += 1
+        def order(graph, degree):
+            queue = [i for i, count in enumerate(degree) if count == 0]
+            for node in queue:
+                for other in graph[node]:
+                    degree[other] -= 1
+                    if degree[other] == 0:
+                        queue.append(other)
+            return queue if len(queue) == len(graph) else []
+        groups = order(group_graph, group_degree)
+        items = order(item_graph, item_degree)
+        if not groups or not items:
             return []
-
-        # 4. Group sorted items together and assemble according to group_order
-        grouped_items = defaultdict(list)
-        for item in item_order:
-            grouped_items[group[item]].append(item)
-
-        result = []
-        for grp in group_order:
-            result.extend(grouped_items[grp])
-
-        return result
+        buckets = [[] for _ in range(m)]
+        for item in items:
+            buckets[group[item]].append(item)
+        return [item for identifier in groups for item in buckets[identifier]]
