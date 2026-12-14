@@ -1,33 +1,19 @@
 class Solution:
-    def countPyramids(self, grid: List[List[int]]) -> int:
-        m, n = len(grid), len(grid[0])
-        f = [[0] * n for _ in range(m)]
-        ans = 0
+    def countPyramids(self, grid: list[list[int]]) -> int:
+        if len(grid) < 2 or len(grid[0]) < 3:
+            return 0
 
-        # Upright pyramids
-        for i in range(m - 1, -1, -1):
-            for j in range(n):
-                if grid[i][j] == 0:
-                    f[i][j] = -1
-                elif i == m - 1 or j == 0 or j == n - 1:
-                    f[i][j] = 0
-                else:
-                    f[i][j] = (
-                        min(f[i + 1][j - 1], f[i + 1][j], f[i + 1][j + 1]) + 1
-                    )
-                    ans += f[i][j]
+        masks = [int("".join(map(str, r)), 2) for r in grid]
+        bit_count = int.bit_count
 
-        # Inverse pyramids
-        for i in range(m):
-            for j in range(n):
-                if grid[i][j] == 0:
-                    f[i][j] = -1
-                elif i == 0 or j == 0 or j == n - 1:
-                    f[i][j] = 0
-                else:
-                    f[i][j] = (
-                        min(f[i - 1][j - 1], f[i - 1][j], f[i - 1][j + 1]) + 1
-                    )
-                    ans += f[i][j]
+        def run(cur):
+            total = 0
+            while len(cur) > 1:
+                cur = [a & b & (b << 1) & (b >> 1) for a, b in zip(cur, cur[1:])]
+                s = sum(map(bit_count, cur))
+                if not s:
+                    break
+                total += s
+            return total
 
-        return ans
+        return run(masks) + run(masks[::-1])
