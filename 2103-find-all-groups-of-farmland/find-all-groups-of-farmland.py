@@ -1,43 +1,52 @@
 class Solution:
-    def __init__(self):
-        # The four directions in which traversal will be done.
-        self.dirs = [(-1, 0), (0, -1), (0, 1), (1, 0)]
-        # Global variables with 0 value initially.
-        self.row2, self.col2 = 0, 0
+    """Solves LeetCode 1992: Find All Groups of Farmland."""
 
-    # Returns true if the coordinate is within the boundary of the matrix.
-    def is_within_farm(self, x: int, y: int, n: int, m: int) -> bool:
-        return 0 <= x < n and 0 <= y < m
+    def findFarmland(self, land: list[list[int]]) -> list[list[int]]:
+        """Finds the bounding coordinates [r1, c1, r2, c2] of each farmland.
 
-    def dfs(self, land: List[List[int]], visited: List[List[bool]], x: int, y: int):
-        visited[x][y] = True
-        # Maximum x and y for the bottom-right cell.
-        self.row2 = max(self.row2, x)
-        self.col2 = max(self.col2, y)
+        Skips all-zero rows in C via '1 not in row', jumps directly across
+        forested and farmland spans using C-level row.index(1, col) and
+        row.index(0, c1 + 1), and zeroes out lower rectangle rows in place via
+        equal-length slice assignment so every remaining 1 is a top-left
+        corner.
 
-        for dir in self.dirs:
-            # Neighbor cell coordinates.
-            new_x, new_y = x + dir[0], y + dir[1]
+        Args:
+            land: An m x n binary matrix where 0 represents forested land and
+                1 represents rectangular groups of farmland
+                (1 <= m, n <= 300).
 
-            # If the neighbor is within the matrix and is a farmland cell and is not visited yet.
-            if (
-                self.is_within_farm(new_x, new_y, len(land), len(land[0]))
-                and not visited[new_x][new_y]
-                and land[new_x][new_y] == 1
-            ):
-                self.dfs(land, visited, new_x, new_y)
+        Returns:
+            A list of 4-element lists [r1, c1, r2, c2] representing the
+            top-left and bottom-right coordinates of each farmland group.
+        """
+        num_rows = len(land)
+        num_cols = len(land[0])
+        farmlands: list[list[int]] = []
 
-    def findFarmland(self, land: List[List[int]]) -> List[List[int]]:
-        visited = [[False] * len(land[0]) for _ in range(len(land))]
-        ans = []
+        for r1, row in enumerate(land):
+            if 1 not in row:
+                continue
 
-        for row1 in range(len(land)):
-            for col1 in range(len(land[0])):
-                if land[row1][col1] == 1 and not visited[row1][col1]:
-                    self.row2, self.col2 = 0, 0
+            col = 0
+            while col < num_cols:
+                try:
+                    c1 = row.index(1, col)
+                except ValueError:
+                    break
 
-                    self.dfs(land, visited, row1, col1)
+                try:
+                    c_end = row.index(0, c1 + 1)
+                except ValueError:
+                    c_end = num_cols
 
-                    ans.append([row1, col1, self.row2, self.col2])
+                r2 = r1
+                if r1 + 1 < num_rows and land[r1 + 1][c1]:
+                    zero_slice = [0] * (c_end - c1)
+                    while r2 + 1 < num_rows and land[r2 + 1][c1]:
+                        r2 += 1
+                        land[r2][c1:c_end] = zero_slice
 
-        return ans
+                farmlands.append([r1, c1, r2, c_end - 1])
+                col = c_end + 1
+
+        return farmlands
