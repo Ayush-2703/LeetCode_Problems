@@ -1,8 +1,25 @@
 class Solution:
     def maxActiveSectionsAfterTrade(self, s: str) -> int:
+        n = len(s)
+        cnt1 = s.count("1")
 
-        z = [len(x) for x in s.split('1') if x]
-        
-        max_gain = max([z[i] + z[i+1] for i in range(len(z) - 1)], default=0)
-        
-        return s.count('1') + max_gain        
+        zeroBlocks = []
+        i = 0
+        while i < n:
+            start = i
+
+            while i < n and s[i] == s[start]:
+                i += 1
+
+            if s[start] == "0":
+                zeroBlocks.append(i - start)
+
+        m = len(zeroBlocks)
+
+        if m < 2:
+            return cnt1
+
+        bestGain = 0  # Optimal Increment
+        for i in range(m - 1):
+            bestGain = max(bestGain, zeroBlocks[i] + zeroBlocks[i + 1])
+        return cnt1 + bestGain
