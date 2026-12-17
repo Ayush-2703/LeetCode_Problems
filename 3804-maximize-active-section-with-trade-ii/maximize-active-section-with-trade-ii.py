@@ -1,78 +1,56 @@
-import bisect
+from re import finditer
 from typing import List
+
 
 class Solution:
     def maxActiveSectionsAfterTrade(self, s: str, queries: List[List[int]]) -> List[int]:
-        
-        total_ones = s.count('1')
-        
-        Z = []
-        lengths = []
-        curr = 0
-        
-        for block in s.split('1'):
-            b_len = len(block)
-            if b_len > 0:
-                Z.append((curr, curr + b_len - 1))
-                lengths.append(b_len)
-            curr += b_len + 1
-            
-        m = len(Z)
-        
-        if m > 1:
-            pair_sum = [lengths[j] + lengths[j+1] for j in range(m - 1)]
-            LOG = (m - 1).bit_length()
-            
-            st = [pair_sum]
-            for k in range(1, LOG):
-                length = 1 << (k - 1)
-                prev = st[-1]
-                
-                st.append([
-                    prev[j] if prev[j] > prev[j + length] else prev[j + length] 
-                    for j in range(len(prev) - length)
-                ])
-                           
-            def query_st(L: int, R: int) -> int:
-                k = (R - L + 1).bit_length() - 1
-                row = st[k]
-                left_val = row[L]
-                right_val = row[R - (1 << k) + 1]
-                return left_val if left_val > right_val else right_val
-                
-        ends = [g[1] for g in Z]
-        starts = [g[0] for g in Z]
-        
-        ans = [0] * len(queries)
-        for qi, (l, r) in enumerate(queries):
-            
-            if m < 2:
-                ans[qi] = total_ones
+        active = s.count('1')
+        starts, ends = [], []
+        for match in finditer(r'0+', s):
+            starts.append(match.start())
+            ends.append(match.end())
+
+        m = len(starts)
+        if m < 2:
+            return [active] * len(queries)
+
+        lengths = [end - start for start, end in zip(starts, ends)]
+        gains = [lengths[i] + lengths[i + 1] for i in range(m - 1)]
+        table = [gains]
+        half = 1
+        while 2 * half <= len(gains):
+            prev = table[-1]
+            table.append(list(map(max, prev, prev[half:])))
+            half *= 2
+
+        # At each position, store the index of the most recent zero-run start.
+        run_at = [-1] * len(s)
+        stop = len(s)
+        for i in range(m - 1, -1, -1):
+            start = starts[i]
+            run_at[start:stop] = [i] * (stop - start)
+            stop = start
+
+        answer = []
+        for left, right in queries:
+            first = run_at[left] + (s[left] == '1')
+            last = run_at[right] - 1
+            if first > last:
+                answer.append(active)
                 continue
-            
-            a = bisect.bisect_left(ends, l)
-            b = bisect.bisect_right(starts, r) - 1
-            
-            gain = 0
-            if a < b:
-                
-                len_a = Z[a][1] - l + 1 if Z[a][0] < l else lengths[a]
-                len_b = r - Z[b][0] + 1 if Z[b][1] > r else lengths[b]
-                
-                if a + 1 == b:
-                    gain = len_a + len_b
-                else:
-                   
-                    gain = len_a + lengths[a+1]
-                    alt = lengths[b-1] + len_b
-                    if alt > gain: 
-                        gain = alt
-                    
-                    if a + 1 <= b - 2:
-                        internal = query_st(a + 1, b - 2)
-                        if internal > gain: 
-                            gain = internal
-                        
-            ans[qi] = total_ones + gain
-            
-        return ans
+
+            cut_left = max(0, left - starts[first])
+            cut_right = max(0, ends[last + 1] - right - 1)
+            if first == last:
+                best = gains[first] - cut_left - cut_right
+            else:
+                best = max(gains[first] - cut_left, gains[last] - cut_right)
+                count = last - first - 1
+                if count:
+                    level = count.bit_length() - 1
+                    row = table[level]
+                    best = max(best, row[first + 1], row[last - (1 << level)])
+
+            answer.append(active + best)
+
+        return answer
