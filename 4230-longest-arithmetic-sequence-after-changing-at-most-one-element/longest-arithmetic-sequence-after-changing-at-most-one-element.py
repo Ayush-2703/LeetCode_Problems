@@ -1,62 +1,56 @@
 class Solution:
-    def longestArithmetic(self, nums: List[int]) -> int:
+    def longestArithmetic(self, nums: list[int]) -> int:
         n = len(nums)
+        res = 3
+        l = 0
+        prev = nums[1]
+        d = prev - nums[0]
+        r = 2
 
-        # pre[i]: the longest arithmetic subarray ending at nums[i]
-        # Store the length and common difference, respectively
-        pre = [[1, 0] for _ in range(n)]
-
-        ans = 1
-
-        for i in range(1, n):
-            d = nums[i] - nums[i - 1]
-
-            if pre[i - 1][1] == d:
-                pre[i] = [pre[i - 1][0] + 1, d]
-            else:
-                pre[i] = [2, d]
-
-            ans = max(ans, pre[i][0])
-
-        # The entire array is already an arithmetic subarray
-        if ans == n:
-            return n
-
-        # Modify an element adjacent to the longest arithmetic subarray;
-        # this always increases its length by 1
-        ans += 1
-
-        # suf[i]: the longest arithmetic subarray starting at nums[i]
-        suf = [[1, 0] for _ in range(n)]
-
-        for i in range(n - 2, -1, -1):
-            d = nums[i + 1] - nums[i]
-
-            if suf[i + 1][1] == d:
-                suf[i] = [suf[i + 1][0] + 1, d]
-            else:
-                suf[i] = [2, d]
-
-        # Enumerate the element to modify
-        for i in range(1, n - 1):
-            d = nums[i + 1] - nums[i - 1]
-
-            # The modified element must be an integer
-            if d % 2 != 0:
+        while r < n:
+            cur = nums[r]
+            d2 = cur - prev
+            if d2 == d:
+                prev = cur
+                r += 1
                 continue
 
-            diff = d // 2
+            two_d = d + d
+            if r + 1 < n and (nums[r + 1] - prev) == two_d:
+                i = r + 2
+                i_prev = nums[r + 1]
+                while i < n and nums[i] - i_prev == d:
+                    i_prev = nums[i]
+                    i += 1
+                if i - l > res:
+                    res = i - l
+                if i > r + 2:
+                    l = r + 1
+                    r = i
+                    prev = i_prev
+                    if n - l + 2 <= res:
+                        return res
+                    continue
+            elif l > 1 and (nums[l] - nums[l - 2]) == two_d:
+                if r - l + 2 > res:
+                    res = r - l + 2
+            else:
+                if r - l + 1 > res:
+                    res = r - l + 1
 
-            # Case 1: Append two elements to the left arithmetic subarray
-            if pre[i - 1][1] == diff:
-                ans = max(ans, pre[i - 1][0] + 2)
+            d = d2
+            l = r - 1
+            prev = cur
+            if n - l + 2 <= res:
+                return res
+            r += 1
 
-            # Case 2: Prepend two elements to the right arithmetic subarray
-            if suf[i + 1][1] == diff:
-                ans = max(ans, suf[i + 1][0] + 2)
+        if l > 1 and (nums[l] - nums[l - 2]) == d + d:
+            if n - l + 2 > res:
+                res = n - l + 2
+        else:
+            tail = n - l + (1 if l > 0 else 0)
+            if tail > res:
+                res = tail
 
-            # Case 3: Connect the arithmetic subarrays on both sides
-            if pre[i - 1][1] == diff and suf[i + 1][1] == diff:
-                ans = max(ans, pre[i - 1][0] + suf[i + 1][0] + 1)
-
-        return ans
+        return res
