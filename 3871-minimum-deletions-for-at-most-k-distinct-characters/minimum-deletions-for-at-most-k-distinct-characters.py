@@ -1,4 +1,7 @@
 class Solution:
     def minDeletion(self, s: str, k: int) -> int:
-        cnt = sorted(Counter(s).values(), reverse=True)
-        return len(s) - sum(cnt[:k])
+        d = defaultdict(int)
+        for c in s:
+            d[c] += 1
+        
+        return sum(sorted(d.values(), reverse=True)[k:])
