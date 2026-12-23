@@ -1,11 +1,8 @@
 class Solution:
     def maxProduct(self, nums: List[int]) -> int:
-        max1 = max2 = 0
+        ans = 0
+        for i in range(len(nums)):
+            for j in range(i + 1, len(nums)):
+                ans = max(ans, (nums[i] - 1) * (nums[j] - 1))
         
-        for num in nums:
-            if num > max1:
-                max2, max1 = max1, num
-            elif num > max2:
-                max2 = num
-                
-        return (max1 - 1) * (max2 - 1)
+        return ans
