@@ -1,13 +1,16 @@
 class Solution:
     def smallestPalindrome(self, s: str) -> str:
-        counts = Counter(s)
-        first_half = []
-        middle = ""
-        
-        for char in sorted(counts.keys()):
-            if counts[char] % 2 != 0:
-                middle = char
-            first_half.append(char * (counts[char] // 2))
-            
-        left_half = "".join(first_half)
-        return left_half + middle + left_half[::-1]        
+        partition = len(s) // 2
+        bucket = [0] * 26
+
+        for i in range(partition):
+            bucket[ord(s[i]) - 97] += 1
+
+        left = "".join(
+            [chr(i + 97) * bucket[i] for i in range(26) if bucket[i] > 0]
+        )
+
+        mid = s[partition] if len(s) % 2 != 0 else ""
+        right = left[::-1]
+
+        return left + mid + right
