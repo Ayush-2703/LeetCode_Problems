@@ -1,70 +1,59 @@
-import collections
-
 class Solution:
-    def __init__(self):
-        self.MAX = 10**6 + 1
-
     def smallestPalindrome(self, s: str, k: int) -> str:
-        count = collections.Counter(s)
-        if not self._isPalindromePossible(count):
-            return ''
-            
-        halfCount, midLetter = self._getHalfCountAndMidLetter(count)
-        totalPerm = self._calculateTotalPermutations(halfCount)
-        
-        if k > totalPerm:
-            return ''
-            
-        leftHalf = self._generateLeftHalf(halfCount, k)
-        return ''.join(leftHalf) + midLetter + ''.join(reversed(leftHalf))
+        def comb(n: int, m: int, k_limit: int) -> int:
+            res = 1
+            m = min(m, n - m)
 
-    def _isPalindromePossible(self, count: collections.Counter) -> bool:
-        oddCount = sum(1 for count in count.values() if count % 2 == 1)
-        return oddCount <= 1
+            for i in range(1, m + 1):
+                res = res * (n - i + 1) // i
+                if res > k_limit:
+                    return k_limit + 1
+            return res
 
-    def _getHalfCountAndMidLetter(self, count: collections.Counter) -> tuple[list[int], str]:
-        halfCount = [0] * 26
-        midLetter = ''
-        for c, freq in count.items():
-            halfCount[ord(c) - ord('a')] = freq // 2
-            if freq % 2 == 1:
-                midLetter = c
-        return halfCount, midLetter
+        partition = len(s) // 2
+        bucket = [0] * 26
 
-    def _calculateTotalPermutations(self, halfCount: list[int]) -> int:
-        return self._countArrangements(halfCount)
+        for i in range(partition):
+            bucket[ord(s[i]) - 97] += 1
 
-    def _generateLeftHalf(self, halfCount: list[int], k: int) -> list[str]:
-        halfLen = sum(halfCount)
-        left = []
-        for _ in range(halfLen):
-            for i, freq in enumerate(halfCount):
-                if freq == 0:
+        def permutations(rem: int) -> int:
+            ways = 1
+            for i in range(26):
+                if bucket[i] == 0:
                     continue
-                halfCount[i] -= 1
-                arrangements = self._countArrangements(halfCount)
-                if arrangements >= k:
-                    left.append(chr(i + ord('a')))
+
+                ways *= comb(rem, bucket[i], k)
+                if ways > k:
                     break
-                else:
-                    k -= arrangements
-                    halfCount[i] += 1
-        return left
+                rem -= bucket[i]
+            return ways
 
-    def _countArrangements(self, count: list[int]) -> int:
-        total = sum(count)
-        res = 1
-        for freq in count:
-            res *= self._nCk(total, freq)
-            if res >= self.MAX:
-                return self.MAX
-            total -= freq
-        return res
+        if k > permutations(partition):
+            return ""
 
-    def _nCk(self, n: int, k: int) -> int:
-        res = 1
-        for i in range(1, min(k, n - k) + 1):
-            res = res * (n - i + 1) // i
-            if res >= self.MAX:
-                return self.MAX
-        return res
+        left_chars = []
+        start_index = 1
+
+        for pos in range(partition):
+            for i in range(26):
+                if bucket[i] == 0:
+                    continue
+
+                bucket[i] -= 1
+
+                ways = permutations(partition - pos - 1)
+                if start_index + ways > k:
+                    left_chars.append(chr(i + 97))
+                    break
+
+                bucket[i] += 1
+                start_index += ways
+
+        if len(left_chars) < partition:
+            return ""
+
+        mid = s[partition] if len(s) % 2 != 0 else ""
+        left_str = "".join(left_chars)
+        right_str = left_str[::-1]
+
+        return left_str + mid + right_str
